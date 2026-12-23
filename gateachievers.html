@@ -1571,12 +1571,12 @@
         <div class="section-head">
           <div>
             <h2>Day-wise notes library</h2>
-            <p>Store one PDF for each of your 300 study days and open it here whenever you revise.</p>
+            <p>Browse the shared Notes library. Everyone can view and download; only the admin can upload, replace, or delete PDFs.</p>
           </div><span class="tag" id="notesCount">0 / 300 PDFs</span>
         </div>
         <div class="card" id="pdfCloudAccount" style="margin-bottom:14px;padding:16px">
           <h3 style="margin:0 0 6px">Your shared PDF library</h3>
-          <p style="margin:0;color:var(--muted)">Your PDFs use the same GATE ACHIEVERS account. Sign in once using the Log In / Sign Up button at the top of the app to sync your notes across devices.</p>
+          <p style="margin:0;color:var(--muted)">Notes and Short Notes are shared libraries. Everyone can view and download PDFs; only the GATE ACHIEVERS admin can manage the files.</p>
           <small id="pdfCloudStatus" style="display:block;margin-top:8px;color:var(--muted)" aria-live="polite">Checking your account…</small>
         </div>
         <div class="card">
@@ -1589,7 +1589,7 @@
         <div class="section-head">
           <div>
             <h2>Short notes library</h2>
-            <p>Keep your concise revision PDFs organized by day, separate from your full notes.</p>
+            <p>Browse shared concise revision PDFs, separate from the full Notes library. Only the admin can manage files.</p>
           </div><span class="tag" id="shortNotesCount">0 / 300 PDFs</span>
         </div>
         <div class="card">
@@ -1703,7 +1703,7 @@
           checklist you uploaded.</p>
       </section>
 
-      <footer>GATE ACHIEVERS · Sign in to sync your personal progress across devices.</footer>
+      <footer>GATE ACHIEVERS · Sign in to sync your personal study progress across devices.</footer>
     </main>
   </div>
   <div class="auth-modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
@@ -1770,10 +1770,10 @@
         return;
       }
       const { data: { session } } = await cloud.auth.getSession();
-      pdfCloudStatus(session ? 'Signed in. Syncing your personal Notes and the shared Short Notes library…' : 'Guest mode. Loading the public Short Notes library…');
+      pdfCloudStatus(session ? 'Signed in. Syncing the shared Notes and Short Notes libraries…' : 'Guest mode. Loading the public Notes and Short Notes libraries…');
       try {
         await syncCloudPdfs();
-        pdfCloudStatus(session ? 'Your personal Notes and shared Short Notes are synced.' : 'Shared Short Notes are ready. Sign in to access your personal Notes.');
+        pdfCloudStatus(session ? 'Shared Notes and Short Notes are synced.' : 'Shared Notes and Short Notes are ready for viewing and download.');
         if (document.querySelector('#notes.active')) await renderNotes('notes');
         if (document.querySelector('#shortNotes.active')) await renderNotes('shortNotes');
       } catch (e) {
@@ -1783,7 +1783,7 @@
     if (cloud) {
       cloud.auth.onAuthStateChange((_event, session) => {
         if (session) refreshPdfCloudAuth();
-        else pdfCloudStatus('Sign in using the main Log In / Sign Up button to access your PDFs.');
+        else refreshPdfCloudAuth();
       });
     }
     refreshPdfCloudAuth();
@@ -1800,27 +1800,17 @@
         if (sessionError) throw sessionError;
         const user = session && session.user ? session.user : null;
 
-        // Rebuild both PDF caches from the current account's permitted rows.
-        // This prevents one signed-in user's personal Notes lingering for another user
-        // on a shared browser, and removes stale shared Short Notes after admin changes.
+        // Rebuild the shared Notes and Short Notes caches for guests and signed-in users.
+        // Only the shared folders are loaded; admin-only writes are enforced by Supabase RLS.
         const cached = await noteAll();
         for (const item of cached.filter(x => x.kind === 'shortNotes' || x.kind === 'notes')) await noteDelete(item.id);
 
         const { data: sharedRows, error: sharedError } = await cloud.from('pdf_documents')
-          .select('filename,storage_path,kind,day').eq('kind', 'shortNotes');
+          .select('filename,storage_path,kind,day').in('kind', ['notes', 'shortNotes']);
         if (sharedError) throw sharedError;
 
-        // Personal Notes remain scoped to the signed-in user's owner_id.
-        let personalRows = [];
-        if (user) {
-          const { data, error } = await cloud.from('pdf_documents')
-            .select('filename,storage_path,kind,day').eq('owner_id', user.id).eq('kind', 'notes');
-          if (error) throw error;
-          personalRows = data || [];
-        }
-
-        for (const row of [...(sharedRows || []), ...personalRows]) {
-          if (!['notes', 'shortNotes'].includes(row.kind) || !Number.isInteger(Number(row.day))) continue;
+        for (const row of (sharedRows || [])) {
+          if (!['notes', 'shortNotes'].includes(row.kind) || !String(row.storage_path || '').startsWith(`shared/${row.kind}/`) || !Number.isInteger(Number(row.day))) continue;
           const { data: blob, error: downloadError } = await cloud.storage.from('pdfs').download(row.storage_path);
           if (downloadError) throw downloadError;
           await notePut({ id: noteId(row.kind, Number(row.day)), kind: row.kind, day: Number(row.day), name: row.filename, size: blob.size, blob, updatedAt: Date.now() });
@@ -1831,11 +1821,6 @@
     async function renderNotes(kind) {
       const host = $('#' + (kind === 'notes' ? 'notesDays' : 'shortNotesDays'));
       if (!host) return;
-      if (kind === 'notes' && !activeAccount) {
-        host.innerHTML = '<div class="empty-state">Sign in to view your personal Notes. Short Notes are available to everyone.</div>';
-        $('#notesCount').textContent = '0 / 300 PDFs';
-        return;
-      }
       let files = [];
       try { files = await noteAll(); }
       catch (e) { host.innerHTML = '<div class="empty-state">PDF storage is unavailable in this browser. Try opening this page in a modern browser.</div>'; return; }
@@ -1844,7 +1829,7 @@
       let count = 0;
       for (let d = 1; d <= 300; d++) if (map.has(noteId(kind, d))) count++;
       $('#' + (kind === 'notes' ? 'notesCount' : 'shortNotesCount')).textContent = count + ' / 300 PDFs';
-      const canUpload = kind === 'notes' ? !!activeAccount : isAdminUser();
+      const canUpload = isAdminUser();
       host.innerHTML = Array.from({ length: 300 }, (_, i) => i + 1)
         .filter(d => !term || String(d).includes(term) || ('day ' + d).toLowerCase().includes(term.toLowerCase()))
         .map(d => {
@@ -1861,11 +1846,8 @@
       if (!cloudReady()) throw new Error('Check the GATE ACHIEVERS Supabase configuration before uploading.');
       const { data: { user }, error: userError } = await cloud.auth.getUser();
       if (userError || !user) throw new Error('Sign in to your GATE ACHIEVERS account before uploading.');
-      if (kind === 'shortNotes' && !isAdminUser()) throw new Error('Only the GATE ACHIEVERS admin can upload shared Short Notes.');
-      if (kind === 'notes' && !user) throw new Error('Sign in to upload your personal Notes.');
-      const path = kind === 'shortNotes'
-        ? `shared/shortNotes/day-${day}.pdf`
-        : `${user.id}/notes/day-${day}.pdf`;
+      if (!isAdminUser()) throw new Error('Only the GATE ACHIEVERS admin can upload or replace shared PDFs.');
+      const path = `shared/${kind}/day-${day}.pdf`;
       const { error: uploadError } = await cloud.storage.from('pdfs').upload(path, file, { upsert: true, contentType: 'application/pdf' });
       if (uploadError) throw uploadError;
       const { error: dbError } = await cloud.from('pdf_documents').upsert({
@@ -1873,16 +1855,16 @@
       }, { onConflict: 'owner_id,kind,day' });
       if (dbError) throw dbError;
     }
-    async function deleteSharedShortNote(day) {
-      if (!isAdminUser()) throw new Error('Only the admin can delete shared Short Notes.');
+    async function deleteSharedPdf(kind, day) {
+      if (!isAdminUser()) throw new Error('Only the admin can delete shared PDFs.');
       const user = activeAccount;
-      const path = `shared/shortNotes/day-${day}.pdf`;
+      const path = `shared/${kind}/day-${day}.pdf`;
       const { error: storageError } = await cloud.storage.from('pdfs').remove([path]);
       if (storageError) throw storageError;
       const { error: dbError } = await cloud.from('pdf_documents').delete()
-        .eq('owner_id', user.id).eq('kind', 'shortNotes').eq('day', day);
+        .eq('owner_id', user.id).eq('kind', kind).eq('day', day);
       if (dbError) throw dbError;
-      await noteDelete(noteId('shortNotes', day));
+      await noteDelete(noteId(kind, day));
     }
     async function openNoteReader(kind, day) {
       const f = await noteGet(noteId(kind, day));
@@ -1892,16 +1874,15 @@
       if (noteViewState[kind]) URL.revokeObjectURL(noteViewState[kind]);
       const url = URL.createObjectURL(f.blob);
       noteViewState[kind] = url;
-      const deleteSharedButton = kind === 'shortNotes' && isAdminUser()
-        ? `<button class="ghost" data-note-delete-cloud="${day}">Delete shared PDF</button>` : '';
+      const deleteSharedButton = isAdminUser()
+        ? `<button class="ghost" data-note-delete-cloud="${kind}:${day}">Delete shared PDF</button>` : '';
       $('#pdfReaderActions').innerHTML = `<button class="ghost" data-note-download="${kind}:${day}">Download</button>${deleteSharedButton}<button class="ghost" data-note-remove="${kind}:${day}">Delete local copy</button>`;
       reader.innerHTML = `<div class="reader-head"><div><h3>Day ${day} · ${kind === 'notes' ? 'Notes' : 'Short notes'}</h3><div class="sub">${escapeHTML(f.name)} · ${(f.size / 1024 / 1024).toFixed(2)} MB</div></div></div><iframe title="Day ${day} PDF reader" src="${url}#view=FitH"></iframe>`;
       showView('pdfReaderView');
     }
     $('#pdfReaderBack').addEventListener('click', () => showView(currentPdfReturnView));
     function chooseNotePDF(kind, day) {
-      if (kind === 'shortNotes' && !isAdminUser()) { toast('Only the admin can upload shared Short Notes.'); return; }
-      if (kind === 'notes' && !activeAccount) { toast('Sign in to upload your personal Notes.'); return; }
+      if (!isAdminUser()) { toast('Only the admin can upload or replace shared PDFs.'); return; }
       const input = document.createElement('input');
       input.type = 'file'; input.accept = 'application/pdf,.pdf';
       input.onchange = async () => {
@@ -1928,16 +1909,17 @@
       if (dl) { const [kind, day] = dl.dataset.noteDownload.split(':'); await downloadNote(kind, Number(day)); return; }
       const cloudDelete = e.target.closest('[data-note-delete-cloud]');
       if (cloudDelete) {
-        const day = Number(cloudDelete.dataset.noteDeleteCloud);
-        if (!isAdminUser()) { toast('Only the admin can delete shared Short Notes.'); return; }
-        if (confirm(`Delete the shared Short Notes PDF for Day ${day} for everyone?`)) {
+        const [kind, dayText] = cloudDelete.dataset.noteDeleteCloud.split(':');
+        const day = Number(dayText);
+        if (!isAdminUser()) { toast('Only the admin can delete shared PDFs.'); return; }
+        if (confirm(`Delete the shared ${kind === 'notes' ? 'Notes' : 'Short Notes'} PDF for Day ${day} for everyone?`)) {
           try {
-            await deleteSharedShortNote(day);
-            await renderNotes('shortNotes');
+            await deleteSharedPdf(kind, day);
+            await renderNotes(kind);
             $('#pdfPageReader').innerHTML = '<div class="empty-state">Shared PDF deleted.</div>';
             $('#pdfReaderActions').innerHTML = '';
-            showView('shortNotes');
-            toast('Shared Short Notes PDF deleted');
+            showView(kind);
+            toast('Shared PDF deleted');
           } catch (err) { toast(err.message || 'Could not delete the shared PDF.'); }
         }
         return;
