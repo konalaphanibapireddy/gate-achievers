@@ -1116,7 +1116,7 @@
       overflow: hidden;
     }
 
-    .note-day > div:first-child {
+    .note-day>div:first-child {
       min-width: 0;
       width: 100%;
     }
@@ -1160,7 +1160,10 @@
       background: white
     }
 
-    .pdf-page-reader { margin-top: 0; }
+    .pdf-page-reader {
+      margin-top: 0;
+    }
+
     .pdf-page-reader iframe {
       display: block;
       width: 100%;
@@ -1170,6 +1173,7 @@
       border-radius: 12px;
       background: white;
     }
+
     .pdf-page-toolbar {
       display: flex;
       align-items: center;
@@ -1178,7 +1182,11 @@
       flex-wrap: wrap;
       margin-bottom: 14px;
     }
-    .pdf-page-toolbar h2 { margin: 0; font-size: 19px; }
+
+    .pdf-page-toolbar h2 {
+      margin: 0;
+      font-size: 19px;
+    }
 
     .notes-reader .reader-head {
       display: flex;
@@ -1407,8 +1415,8 @@
         <button class="active" data-view="dashboard"><span class="ico">▦</span>Overview</button>
         <button data-view="planner"><span class="ico">☑</span>Study planner</button>
         <button data-view="quiz"><span class="ico">✦</span>GATE quiz</button>
-        <button data-view="notes"><span class="ico">▤</span>Day wise notes</button>
-        <button data-view="shortNotes"><span class="ico">✎</span>Day wise short notes</button>
+        <button data-view="notes"><span class="ico">▤</span>Notes</button>
+        <button data-view="shortNotes"><span class="ico">✎</span>Short notes</button>
         <button data-view="analytics"><span class="ico">◒</span>Analytics</button>
         <button data-view="calendarView"><span class="ico">▦</span>Calendar</button>
         <button data-view="roadmap"><span class="ico">◫</span>300-day roadmap</button>
@@ -1570,18 +1578,21 @@
       <section class="view" id="notes">
         <div class="section-head">
           <div>
-            <h2>Day-wise notes library</h2>
-            <p>Browse the shared Notes library. Everyone can view and download; only the admin can upload, replace, or delete PDFs.</p>
-          </div><span class="tag" id="notesCount">0 / 300 PDFs</span>
+            <h2>Notes library · 300 Days + 11 Subjects</h2>
+            <p>Browse the shared Notes library. Everyone can view and download; only the admin can upload, replace, or
+              delete PDFs.</p>
+          </div><span class="tag" id="notesCount">0 / 311 PDFs</span>
         </div>
         <div class="card" id="pdfCloudAccount" style="margin-bottom:14px;padding:16px">
           <h3 style="margin:0 0 6px">Your shared PDF library</h3>
-          <p style="margin:0;color:var(--muted)">Notes and Short Notes are shared libraries. Everyone can view and download PDFs; only the GATE ACHIEVERS admin can manage the files.</p>
-          <small id="pdfCloudStatus" style="display:block;margin-top:8px;color:var(--muted)" aria-live="polite">Checking your account…</small>
+          <p style="margin:0;color:var(--muted)">Notes and Short Notes are shared libraries. Everyone can view and
+            download PDFs; only the GATE ACHIEVERS admin can manage the files.</p>
+          <small id="pdfCloudStatus" style="display:block;margin-top:8px;color:var(--muted)" aria-live="polite">Checking
+            your account…</small>
         </div>
         <div class="card">
-          <div class="task-form"><input class="field" id="notesSearch" placeholder="Find a day…"
-              aria-label="Search notes days"></div>
+          <div class="task-form"><input class="field" id="notesSearch" placeholder="Search days or subjects…"
+              aria-label="Search notes days or subjects"></div>
           <div id="notesDays" class="notes-days"></div>
         </div>
       </section>
@@ -1589,12 +1600,13 @@
         <div class="section-head">
           <div>
             <h2>Short notes library</h2>
-            <p>Browse shared concise revision PDFs, separate from the full Notes library. Only the admin can manage files.</p>
-          </div><span class="tag" id="shortNotesCount">0 / 300 PDFs</span>
+            <p>Browse shared concise revision PDFs, separate from the full Notes library. Only the admin can manage
+              files.</p>
+          </div><span class="tag" id="shortNotesCount">0 / 311 PDFs</span>
         </div>
         <div class="card">
-          <div class="task-form"><input class="field" id="shortNotesSearch" placeholder="Find a day…"
-              aria-label="Search short notes days"></div>
+          <div class="task-form"><input class="field" id="shortNotesSearch" placeholder="Search days or subjects…"
+              aria-label="Search short notes days or subjects"></div>
           <div id="shortNotesDays" class="notes-days"></div>
         </div>
       </section>
@@ -1789,6 +1801,22 @@
     refreshPdfCloudAuth();
     const noteViewState = { notes: null, shortNotes: null };
     const noteId = (kind, day) => kind + '-' + day;
+    // Subject slots use IDs 301–311, keeping all existing Day 1–300 PDFs untouched.
+    const noteSubjects = [
+      'Engineering Mathematics',
+      'Digital Logic',
+      'Computer Organization & Architecture',
+      'Programming and Data Structures',
+      'Algorithms',
+      'Theory of Computation',
+      'Compiler Design',
+      'Operating Systems',
+      'Databases',
+      'Computer Networks',
+      'General Aptitude'
+    ];
+    const SUBJECT_SLOT_START = 301;
+    const noteSubjectName = slot => noteSubjects[Number(slot) - SUBJECT_SLOT_START] || '';
     let cloudPdfSyncPromise = null;
     const ADMIN_EMAIL = 'konalaphani@gmail.com';
     const isAdminUser = () => !!activeAccount && String(activeAccount.email || '').toLowerCase() === ADMIN_EMAIL;
@@ -1825,19 +1853,23 @@
       try { files = await noteAll(); }
       catch (e) { host.innerHTML = '<div class="empty-state">PDF storage is unavailable in this browser. Try opening this page in a modern browser.</div>'; return; }
       const map = new Map(files.filter(f => f.kind === kind).map(f => [f.id, f]));
-      const term = ($('#' + (kind === 'notes' ? 'notesSearch' : 'shortNotesSearch')).value || '').trim();
+      const term = ($('#' + (kind === 'notes' ? 'notesSearch' : 'shortNotesSearch')).value || '').trim().toLowerCase();
+      const slots = [
+        ...Array.from({ length: 300 }, (_, i) => ({ id: i + 1, label: `Day ${i + 1}`, search: `day ${i + 1}` })),
+        ...noteSubjects.map((subject, i) => ({ id: SUBJECT_SLOT_START + i, label: subject, search: subject.toLowerCase() }))
+      ];
       let count = 0;
-      for (let d = 1; d <= 300; d++) if (map.has(noteId(kind, d))) count++;
-      $('#' + (kind === 'notes' ? 'notesCount' : 'shortNotesCount')).textContent = count + ' / 300 PDFs';
+      for (const slot of slots) if (map.has(noteId(kind, slot.id))) count++;
+      $('#' + (kind === 'notes' ? 'notesCount' : 'shortNotesCount')).textContent = count + ' / 311 PDFs';
       const canUpload = isAdminUser();
-      host.innerHTML = Array.from({ length: 300 }, (_, i) => i + 1)
-        .filter(d => !term || String(d).includes(term) || ('day ' + d).toLowerCase().includes(term.toLowerCase()))
-        .map(d => {
-          const f = map.get(noteId(kind, d));
+      host.innerHTML = slots
+        .filter(slot => !term || slot.label.toLowerCase().includes(term) || slot.search.includes(term))
+        .map(slot => {
+          const f = map.get(noteId(kind, slot.id));
           const uploadButton = canUpload
-            ? `<button class="primary" data-note-upload="${kind}:${d}">${f ? 'Replace PDF' : 'Upload PDF'}</button>`
+            ? `<button class="primary" data-note-upload="${kind}:${slot.id}">${f ? 'Replace PDF' : 'Upload PDF'}</button>`
             : '';
-          return `<div class="note-day ${f ? 'has-file' : ''}"><div><strong>Day ${d}</strong><small>${f ? escapeHTML(f.name) : 'No PDF uploaded yet'}</small></div><div class="note-file-actions"><button class="ghost" data-note-view="${kind}:${d}" ${f ? '' : 'disabled'}>View</button>${uploadButton}</div></div>`;
+          return `<div class="note-day ${f ? 'has-file' : ''}"><div><strong>${escapeHTML(slot.label)}</strong><small>${f ? escapeHTML(f.name) : 'No PDF uploaded yet'}</small></div><div class="note-file-actions"><button class="ghost" data-note-view="${kind}:${slot.id}" ${f ? '' : 'disabled'}>View</button>${uploadButton}</div></div>`;
         }).join('');
     }
     let currentPdfReturnView = 'notes';
@@ -1869,7 +1901,7 @@
     async function openNoteReader(kind, day) {
       const f = await noteGet(noteId(kind, day));
       const reader = $('#pdfPageReader');
-      if (!f) { reader.innerHTML = '<div class="empty-state">No PDF saved for this day yet. Use Upload PDF to add one.</div>'; return; }
+      if (!f) { reader.innerHTML = '<div class="empty-state">No PDF saved for this day or subject yet. Use Upload PDF to add one.</div>'; return; }
       currentPdfReturnView = kind === 'notes' ? 'notes' : 'shortNotes';
       if (noteViewState[kind]) URL.revokeObjectURL(noteViewState[kind]);
       const url = URL.createObjectURL(f.blob);
@@ -1877,7 +1909,7 @@
       const deleteSharedButton = isAdminUser()
         ? `<button class="ghost" data-note-delete-cloud="${kind}:${day}">Delete shared PDF</button>` : '';
       $('#pdfReaderActions').innerHTML = `<button class="ghost" data-note-download="${kind}:${day}">Download</button>${deleteSharedButton}<button class="ghost" data-note-remove="${kind}:${day}">Delete local copy</button>`;
-      reader.innerHTML = `<div class="reader-head"><div><h3>Day ${day} · ${kind === 'notes' ? 'Notes' : 'Short notes'}</h3><div class="sub">${escapeHTML(f.name)} · ${(f.size / 1024 / 1024).toFixed(2)} MB</div></div></div><iframe title="Day ${day} PDF reader" src="${url}#view=FitH"></iframe>`;
+      reader.innerHTML = `<div class="reader-head"><div><h3>${noteSubjectName(day) || `Day ${day}`} · ${kind === 'notes' ? 'Notes' : 'Short notes'}</h3><div class="sub">${escapeHTML(f.name)} · ${(f.size / 1024 / 1024).toFixed(2)} MB</div></div></div><iframe title="${noteSubjectName(day) || `Day ${day}`} PDF reader" src="${url}#view=FitH"></iframe>`;
       showView('pdfReaderView');
     }
     $('#pdfReaderBack').addEventListener('click', () => showView(currentPdfReturnView));
@@ -1912,7 +1944,7 @@
         const [kind, dayText] = cloudDelete.dataset.noteDeleteCloud.split(':');
         const day = Number(dayText);
         if (!isAdminUser()) { toast('Only the admin can delete shared PDFs.'); return; }
-        if (confirm(`Delete the shared ${kind === 'notes' ? 'Notes' : 'Short Notes'} PDF for Day ${day} for everyone?`)) {
+        if (confirm(`Delete the shared ${kind === 'notes' ? 'Notes' : 'Short Notes'} PDF for ${noteSubjectName(day) || `Day ${day}`} for everyone?`)) {
           try {
             await deleteSharedPdf(kind, day);
             await renderNotes(kind);
@@ -2152,7 +2184,7 @@
 
     function showView(id) { document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === id)); if (id === 'notes') renderNotes('notes'); if (id === 'shortNotes') renderNotes('shortNotes'); document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.view === id)); if (id === 'calendarView') renderCalendar(); if (id === 'roadmap') renderRoadmap(); if (id === 'quiz') renderDayQuizList(); if (id === 'planner') renderPlanner(); if (id === 'analytics') renderAnalytics(); window.scrollTo({ top: 0, behavior: 'smooth' }) }
     document.querySelectorAll('.nav button').forEach(b => b.addEventListener('click', () => showView(b.dataset.view))); document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => showView(b.dataset.go)));
-    const openHashView = () => { const requested = location.hash.slice(1); if (['dashboard','planner','quiz','notes','shortNotes','analytics','calendarView','roadmap'].includes(requested)) showView(requested); };
+    const openHashView = () => { const requested = location.hash.slice(1); if (['dashboard', 'planner', 'quiz', 'notes', 'shortNotes', 'analytics', 'calendarView', 'roadmap'].includes(requested)) showView(requested); };
     openHashView(); window.addEventListener('hashchange', openHashView);
     document.addEventListener('click', e => {
       let rhead = e.target.closest('[data-roadmap-toggle]'); if (rhead) { let list = $('#roadmap-list-' + rhead.dataset.roadmapToggle); list.hidden = !list.hidden; }
