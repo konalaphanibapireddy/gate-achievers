@@ -1899,18 +1899,63 @@
       await noteDelete(noteId(kind, day));
     }
     async function openNoteReader(kind, day) {
-      const f = await noteGet(noteId(kind, day));
       const reader = $('#pdfPageReader');
-      if (!f) { reader.innerHTML = '<div class="empty-state">No PDF saved for this day or subject yet. Use Upload PDF to add one.</div>'; return; }
-      currentPdfReturnView = kind === 'notes' ? 'notes' : 'shortNotes';
-      if (noteViewState[kind]) URL.revokeObjectURL(noteViewState[kind]);
-      const url = URL.createObjectURL(f.blob);
-      noteViewState[kind] = url;
-      const deleteSharedButton = isAdminUser()
-        ? `<button class="ghost" data-note-delete-cloud="${kind}:${day}">Delete shared PDF</button>` : '';
-      $('#pdfReaderActions').innerHTML = `<button class="ghost" data-note-download="${kind}:${day}">Download</button>${deleteSharedButton}<button class="ghost" data-note-remove="${kind}:${day}">Delete local copy</button>`;
-      reader.innerHTML = `<div class="reader-head"><div><h3>${noteSubjectName(day) || `Day ${day}`} · ${kind === 'notes' ? 'Notes' : 'Short notes'}</h3><div class="sub">${escapeHTML(f.name)} · ${(f.size / 1024 / 1024).toFixed(2)} MB</div></div></div><iframe title="${noteSubjectName(day) || `Day ${day}`} PDF reader" src="${url}#view=FitH"></iframe>`;
-      showView('pdfReaderView');
+      reader.innerHTML = '<div class="empty-state">Loading PDF…</div>';
+
+      try {
+        const f = await noteGet(noteId(kind, day));
+        if (!f || !f.blob) {
+          reader.innerHTML = '<div class="empty-state">No PDF saved for this day or subject yet. Use Upload PDF to add one.</div>';
+          showView('pdfReaderView');
+          return;
+        }
+
+        currentPdfReturnView = kind === 'notes' ? 'notes' : 'shortNotes';
+        const title = noteSubjectName(day) || `Day ${day}`;
+        const deleteSharedButton = isAdminUser()
+          ? `<button class="ghost" data-note-delete-cloud="${kind}:${day}">Delete shared PDF</button>` : '';
+
+        $('#pdfReaderActions').innerHTML =
+          `<button class="ghost" data-note-download="${kind}:${day}">Download</button>${deleteSharedButton}<button class="ghost" data-note-remove="${kind}:${day}">Delete local copy</button>`;
+
+        // Keep the in-app reader screen as the return destination when Android Back is pressed.
+        reader.innerHTML = `<div class="reader-head"><div><h3>${escapeHTML(title)} · ${kind === 'notes' ? 'Notes' : 'Short notes'}</h3><div class="sub">${escapeHTML(f.name)} · ${(f.size / 1024 / 1024).toFixed(2)} MB</div></div></div><div class="empty-state">Opening PDF…</div>`;
+        showView('pdfReaderView');
+
+        // Android: transfer the PDF bytes to the native PdfViewerActivity.
+        if (window.AndroidPdf && typeof window.AndroidPdf.openPdf === 'function') {
+          if (f.blob.type && f.blob.type !== 'application/pdf') {
+            throw new Error('The selected file is not recognized as a PDF.');
+          }
+
+          const buffer = await f.blob.arrayBuffer();
+          const bytes = new Uint8Array(buffer);
+          if (bytes.length < 5 || String.fromCharCode(...bytes.subarray(0, 5)) !== '%PDF-') {
+            throw new Error('This file does not contain a valid PDF header.');
+          }
+
+          // Convert in chunks to avoid exceeding the JavaScript argument stack limit.
+          const chunkSize = 8192;
+          let binary = '';
+          for (let i = 0; i < bytes.length; i += chunkSize) {
+            binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+          }
+          const base64 = btoa(binary);
+          window.AndroidPdf.openPdf(base64, f.name || `${kind}-${day}.pdf`);
+          return;
+        }
+
+        // Browser fallback: use the browser's built-in PDF renderer.
+        if (noteViewState[kind]) URL.revokeObjectURL(noteViewState[kind]);
+        const url = URL.createObjectURL(f.blob);
+        noteViewState[kind] = url;
+        reader.innerHTML = `<div class="reader-head"><div><h3>${escapeHTML(title)} · ${kind === 'notes' ? 'Notes' : 'Short notes'}</h3><div class="sub">${escapeHTML(f.name)} · ${(f.size / 1024 / 1024).toFixed(2)} MB</div></div></div><iframe title="${escapeHTML(title)} PDF reader" src="${url}#view=FitH"></iframe>`;
+      } catch (error) {
+        console.error('Could not open PDF:', error);
+        reader.innerHTML = `<div class="empty-state">Could not open this PDF: ${escapeHTML(error && error.message ? error.message : 'Unknown error')}</div>`;
+        showView('pdfReaderView');
+        if (typeof toast === 'function') toast('Could not open PDF. Check the file and try again.');
+      }
     }
     $('#pdfReaderBack').addEventListener('click', () => showView(currentPdfReturnView));
     function chooseNotePDF(kind, day) {
