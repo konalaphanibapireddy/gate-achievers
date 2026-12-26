@@ -61,7 +61,11 @@
       background: #0c1424e8;
       position: sticky;
       top: 0;
-      height: 100vh
+      height: 100vh;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden
     }
 
     .brand {
@@ -101,6 +105,26 @@
       padding: 12px 12px 8px
     }
 
+    .nav {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: #405574 transparent;
+      padding-right: 4px
+    }
+
+    .nav::-webkit-scrollbar {
+      width: 6px
+    }
+
+    .nav::-webkit-scrollbar-thumb {
+      background: #405574;
+      border-radius: 8px
+    }
+
     .nav button {
       width: 100%;
       border: 0;
@@ -124,25 +148,6 @@
     .nav .ico {
       width: 18px;
       text-align: center
-    }
-
-    .side-note {
-      position: absolute;
-      bottom: 20px;
-      left: 16px;
-      right: 16px;
-      border: 1px solid var(--line);
-      background: #111c30;
-      border-radius: 13px;
-      padding: 13px;
-      color: var(--muted);
-      font-size: 12px
-    }
-
-    .side-note b {
-      display: block;
-      color: var(--text);
-      margin-bottom: 4px
     }
 
     .main {
@@ -778,6 +783,7 @@
 
       .sidebar {
         height: auto;
+        max-height: 46vh;
         position: sticky;
         z-index: 5;
         padding: 10px;
@@ -791,12 +797,18 @@
 
       .nav {
         display: flex;
-        overflow: auto;
-        gap: 4px
+        flex: 0 1 auto;
+        min-height: 0;
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: auto;
+        gap: 4px;
+        padding: 2px 0 6px;
+        scrollbar-width: thin;
+        -webkit-overflow-scrolling: touch
       }
 
-      .nav-label,
-      .side-note {
+      .nav-label {
         display: none
       }
 
@@ -1436,8 +1448,6 @@
         <button data-view="roadmap"><span class="ico">◫</span>300-day roadmap</button>
         <button data-view="youtubeResources"><span class="ico">▶</span>Best youtube resources</button>
       </nav>
-      <div class="side-note"><b>Consistency beats intensity.</b>Small focused sessions compound into strong results.
-        Keep showing up.</div>
     </aside>
     <main class="main">
       <header class="topbar">
@@ -1734,7 +1744,7 @@
       <section class="view" id="youtubeResources">
         <div class="section-head">
           <div><h2>Best youtube resources</h2><p>A curated subject-wise collection of YouTube playlists and search links for GATE CSE preparation.</p></div>
-          <span class="tag">11 collections · 55 links</span>
+          <span class="tag">12 collections · 60 links</span>
         </div>
         <div class="resource-intro"><h3>Learn smarter. Revise consistently.</h3><p>Choose a subject to explore the recommended playlists. Links open directly on YouTube in a new tab.</p></div>
         <div class="resource-toolbar"><input class="field resource-search" id="resourceSearch" type="search" placeholder="Search subjects or resources…" aria-label="Search YouTube resources"><span class="sub">Playlist and YouTube search links</span></div>
@@ -2264,19 +2274,20 @@
       ["OPERATING SYSTEMS",["https://www.youtube.com/playlist?list=PLG9aCp4uE-s17rFjWM8KchGlffXgOzzVP","https://www.youtube.com/results?search_query=Gate+Smashers+Operating+System+complete+playlist","https://www.youtube.com/results?search_query=Neso+Academy+Operating+System+playlist","https://www.youtube.com/results?search_query=Knowledge+Gate+Operating+System+GATE+playlist","https://www.youtube.com/results?search_query=Operating+Systems+NPTEL+GATE+playlist"]],
       ["DBMS",["https://www.youtube.com/playlist?list=PLC36xJgs4dxGcz7nZaxGxxmbJrcgDXhFk","https://www.youtube.com/results?search_query=Gate+Smashers+DBMS+complete+playlist","https://www.youtube.com/results?search_query=Neso+Academy+DBMS+playlist","https://www.youtube.com/results?search_query=Knowledge+Gate+DBMS+GATE+playlist","https://www.youtube.com/results?search_query=DBMS+NPTEL+GATE+playlist"]],
       ["COMPUTER NETWORKS",["https://www.youtube.com/playlist?list=PLC36xJgs4dxHT-TxTy3U1slr5RaBJGaLd","https://www.youtube.com/playlist?list=PLOG_8OlGMp73hMyn-WX1M2Q4ON98DmaRq","https://www.youtube.com/results?search_query=Gate+Smashers+Computer+Networks+complete+playlist","https://www.youtube.com/results?search_query=Neso+Academy+Computer+Networks+playlist","https://www.youtube.com/results?search_query=Knowledge+Gate+Computer+Networks+GATE+playlist"]],
-      ["FULL SYLLABUS REVISION",["https://www.youtube.com/results?search_query=GATE+CSE+complete+syllabus+revision+playlist","https://www.youtube.com/results?search_query=GATE+CSE+previous+year+questions+subject+wise+playlist","https://www.youtube.com/results?search_query=GATE+CSE+marathon+revision+playlist","https://www.youtube.com/results?search_query=GATE+CSE+mock+test+solutions+playlist","https://www.youtube.com/results?search_query=GATE+CSE+short+notes+formula+revision+playlist"]]
+      ["FULL SYLLABUS REVISION",["https://www.youtube.com/results?search_query=GATE+CSE+complete+syllabus+revision+playlist","https://www.youtube.com/results?search_query=GATE+CSE+previous+year+questions+subject+wise+playlist","https://www.youtube.com/results?search_query=GATE+CSE+marathon+revision+playlist","https://www.youtube.com/results?search_query=GATE+CSE+mock+test+solutions+playlist","https://www.youtube.com/results?search_query=GATE+CSE+short+notes+formula+revision+playlist"]],
+      ["GENERAL APTITUDE",["https://www.youtube.com/results?search_query=KnowledgeGate+GATE+General+Aptitude+Playlist","https://www.youtube.com/results?search_query=Amit+Khurana+GATE+General+Aptitude","https://www.youtube.com/results?search_query=PrepFusion+GATE+General+Aptitude+Playlist","https://www.youtube.com/results?search_query=GATE+Wallah+General+Aptitude+Playlist","https://www.youtube.com/results?search_query=Christys+Classes+GATE+General+Aptitude"],["KnowledgeGate","Amit Khurana","PrepFusion","GATE Wallah","Christy's Classes"]]
     ];
     function renderYoutubeResources(filter='') {
       const grid = $('#resourceGrid'); if (!grid) return;
       const q = filter.trim().toLowerCase();
-      const items = youtubeResourceData.filter(([name, urls]) => name.toLowerCase().includes(q) || urls.some((u,i) => (`resource ${i+1} ${u}`).toLowerCase().includes(q)));
-      grid.innerHTML = items.length ? items.map(([name, urls]) => `<article class="resource-card"><div class="resource-count">${urls.length} curated links</div><h3>${escapeHTML(name)}</h3><ul class="resource-links">${urls.map((url,i) => `<li><a href="${url}" target="_blank" rel="noopener noreferrer"><span>Resource ${i+1}</span><span aria-hidden="true">↗</span></a></li>`).join('')}</ul></article>`).join('') : '<div class="empty-state">No matching subjects or resources found.</div>';
+      const items = youtubeResourceData.filter(([name, urls, labels=[]]) => name.toLowerCase().includes(q) || urls.some((u,i) => (`${labels[i] || `resource ${i+1}`} ${u}`).toLowerCase().includes(q)));
+      grid.innerHTML = items.length ? items.map(([name, urls, labels=[]]) => `<article class="resource-card"><div class="resource-count">${urls.length} curated links</div><h3>${escapeHTML(name)}</h3><ul class="resource-links">${urls.map((url,i) => `<li><a href="${url}" target="_blank" rel="noopener noreferrer"><span>${escapeHTML(labels[i] || `Resource ${i+1}`)}</span><span aria-hidden="true">↗</span></a></li>`).join('')}</ul></article>`).join('') : '<div class="empty-state">No matching subjects or resources found.</div>';
     }
     const resourceSearch = $('#resourceSearch'); if (resourceSearch) resourceSearch.addEventListener('input', e => renderYoutubeResources(e.target.value));
 
     function showView(id) { document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === id)); if (id === 'notes') renderNotes('notes'); if (id === 'shortNotes') renderNotes('shortNotes'); document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.view === id)); if (id === 'calendarView') renderCalendar(); if (id === 'roadmap') renderRoadmap(); if (id === 'youtubeResources') renderYoutubeResources($('#resourceSearch')?.value || ''); if (id === 'quiz') renderDayQuizList(); if (id === 'planner') renderPlanner(); if (id === 'analytics') renderAnalytics(); window.scrollTo({ top: 0, behavior: 'smooth' }) }
     document.querySelectorAll('.nav button').forEach(b => b.addEventListener('click', () => showView(b.dataset.view))); document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => showView(b.dataset.go)));
-    const openHashView = () => { const requested = location.hash.slice(1); if (['dashboard', 'planner', 'quiz', 'notes', 'shortNotes', 'analytics', 'calendarView', 'roadmap'].includes(requested)) showView(requested); };
+    const openHashView = () => { const requested = location.hash.slice(1); if (['dashboard', 'planner', 'quiz', 'notes', 'shortNotes', 'analytics', 'calendarView', 'roadmap', 'youtubeResources'].includes(requested)) showView(requested); };
     openHashView(); window.addEventListener('hashchange', openHashView);
     document.addEventListener('click', e => {
       let rhead = e.target.closest('[data-roadmap-toggle]'); if (rhead) { let list = $('#roadmap-list-' + rhead.dataset.roadmapToggle); list.hidden = !list.hidden; }
