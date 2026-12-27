@@ -1825,6 +1825,26 @@
     }
 }
 
+
+        .issue-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(250px,.8fr);gap:16px;align-items:start}
+        .issue-card{padding:clamp(18px,3vw,28px)}
+        .issue-heading{display:flex;gap:13px;align-items:center;margin-bottom:22px}
+        .issue-heading h3,.issue-help h3{margin:0 0 4px}
+        .issue-icon{width:46px;height:46px;flex:0 0 46px;border-radius:14px;background:#203b61;color:#8fc5ff;display:grid;place-items:center;font-size:22px}
+        #issueReportForm{display:grid;gap:15px}
+        #issueReportForm label{display:grid;gap:7px;font-weight:650;font-size:13px}
+        #issueReportForm .field{width:100%;min-width:0;background:#0c1628;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;outline:none}
+        #issueReportForm .field:focus{border-color:var(--blue);box-shadow:0 0 0 3px #62a8ff20}
+        #issueReportForm textarea{resize:vertical;min-height:130px}
+        .issue-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+        .issue-submit{justify-self:start;padding:12px 20px}
+        .issue-privacy{font-size:11px;margin:0}
+        .issue-status{font-size:13px;font-weight:650;min-height:20px}
+        .issue-status.success{color:var(--green)}.issue-status.error{color:var(--red)}
+        .issue-help{padding:22px}.issue-help ul{padding-left:20px;color:var(--muted);line-height:1.9}
+        .issue-note{border-top:1px solid var(--line);padding-top:14px;margin-top:18px}
+        .issue-note p{margin-bottom:0}
+        @media(max-width:760px){.issue-layout{grid-template-columns:1fr}.issue-form-grid{grid-template-columns:1fr}}
     </style>
 </head>
 
@@ -1859,6 +1879,7 @@
             <button data-view="youtubeResources"><span class="ico">▶</span>Best youtube resources</button>
             <button data-view="previousPapers"><span class="ico">▧</span>Previous year papers</button>
             <button data-view="mockTests"><span class="ico">▣</span>Mock tests</button>
+            <button data-view="reportIssue"><span class="ico">⚑</span>Report an Issue</button>
 
         </nav>
     </aside>
@@ -2188,6 +2209,35 @@
                                                placeholder="Search year, set, subject or document…" aria-label="Search previous year papers"><span
                     class="papers-count" id="papersCount"></span></div>
             <div id="papersContainer"></div>
+        </section>
+        <section class="view" id="reportIssue">
+            <div class="section-head">
+                <div>
+                    <h2>Report an Issue</h2>
+                    <p>Found a bug or facing a problem? Send a report directly to the GATE ACHIEVERS team.</p>
+                </div><span class="tag">We value your feedback</span>
+            </div>
+            <div class="issue-layout">
+                <div class="card issue-card">
+                    <div class="issue-heading"><div class="issue-icon">⚑</div><div><h3>Tell us what went wrong</h3><p class="sub">Please share enough detail so we can understand and fix the problem.</p></div></div>
+                    <form id="issueReportForm">
+                        <div class="issue-form-grid">
+                            <label>Your name <span class="sub">(optional)</span><input class="field" type="text" name="name" maxlength="80" placeholder="Enter your name"></label>
+                            <label>Your email <span class="sub">(optional, for follow-up)</span><input class="field" type="email" name="email" maxlength="120" placeholder="you@example.com"></label>
+                        </div>
+                        <label>Issue category<select class="field" name="category" required><option value="">Choose a category</option><option>Login / Sign up</option><option>Notes / PDF viewing or downloading</option><option>Study planner / Calendar</option><option>GATE quiz / Mock tests</option><option>Roadmap / Progress tracking</option><option>Website layout / Mobile display</option><option>Broken link / YouTube resource</option><option>Other</option></select></label>
+                        <label>Short title<input class="field" type="text" name="title" maxlength="120" required placeholder="Example: PDF is not opening"></label>
+                        <label>Describe the issue<textarea class="field" name="message" rows="6" maxlength="4000" required placeholder="What happened? What did you click? What did you expect to happen?"></textarea></label>
+                        <input type="hidden" name="_subject" value="New GATE ACHIEVERS website issue report">
+                        <input type="hidden" name="_template" value="table">
+                        <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+                        <button class="primary issue-submit" id="issueSubmitBtn" type="submit">Send Issue Report →</button>
+                        <p class="sub issue-privacy">Your report will be sent to the GATE ACHIEVERS administrator. Please do not include passwords or other sensitive information.</p>
+                        <div id="issueFormStatus" class="issue-status" role="status" aria-live="polite"></div>
+                    </form>
+                </div>
+                <aside class="card issue-help"><div class="eyebrow">HELP US IMPROVE</div><h3>What should you include?</h3><ul><li>The page or feature where the issue happened.</li><li>The steps you followed before the problem appeared.</li><li>Any error message you saw.</li><li>Your device and browser, if relevant.</li></ul><div class="issue-note"><b>What happens next?</b><p class="sub">Your report is delivered to the site administrator's Gmail inbox. If you provide your email, the administrator can contact you for more details.</p></div></aside>
+            </div>
         </section>
         <section class="view" id="mockTests"><div class="mock-portal">
             <section id="home">
@@ -2815,9 +2865,33 @@
     document.addEventListener('click',e=>{let f=e.target.closest('[data-mock-filter]');if(f){mockFilter=f.dataset.mockFilter;document.querySelectorAll('[data-mock-filter]').forEach(b=>b.classList.toggle('active',b===f));renderMockLibrary();}let st=e.target.closest('[data-mock-start]');if(st)startMock(Number(st.dataset.mockStart));let act=e.target.closest('[data-mock-action]');if(act&&mockSession){let a=act.dataset.mockAction;if(a==='submit'){if(confirm('Submit this test now?'))submitMock();return;}readMockAnswer();if(a==='prev')mockSession.index=Math.max(0,mockSession.index-1);if(a==='next')mockSession.index=Math.min(9,mockSession.index+1);if(a==='mark')mockSession.marked[mockSession.index]=!mockSession.marked[mockSession.index];if(a==='clear')delete mockSession.answers[mockSession.index];renderMockQuestion();}let jump=e.target.closest('[data-mock-jump]');if(jump&&mockSession){readMockAnswer();mockSession.index=Number(jump.dataset.mockJump);renderMockQuestion();}let ret=e.target.closest('[data-mock-retake]');if(ret)startMock(Number(ret.dataset.mockRetake));if(e.target.closest('[data-mock-library]')){mockSession=null;$('#mockResult').hidden=true;$('#mockTestGrid').hidden=false;renderMockLibrary();}});
     document.addEventListener('change',e=>{if(mockSession&&e.target.matches('input[name="mockAnswer"],#mockNat')){readMockAnswer();let idx=mockSession.index;renderMockQuestion();mockSession.index=idx;}});
 
+    const issueReportForm = document.getElementById('issueReportForm');
+    if (issueReportForm) issueReportForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const status = document.getElementById('issueFormStatus');
+      const submit = document.getElementById('issueSubmitBtn');
+      const formData = new FormData(issueReportForm);
+      if (formData.get('_honey')) return;
+      submit.disabled = true; submit.textContent = 'Sending…';
+      status.className = 'issue-status'; status.textContent = 'Sending your report…';
+      try {
+        const response = await fetch('https://formsubmit.co/ajax/konalaphani@gmail.com', {
+          method: 'POST', headers: { 'Accept': 'application/json' }, body: formData
+        });
+        const result = await response.json();
+        if (!response.ok || result.success === 'false' || result.success === false) throw new Error(result.message || 'Unable to send the report.');
+        status.className = 'issue-status success';
+        status.textContent = '✓ Your issue report was sent successfully. Thank you for helping us improve GATE ACHIEVERS!';
+        issueReportForm.reset();
+      } catch (error) {
+        status.className = 'issue-status error';
+        status.textContent = 'Could not send your report right now. Please check your internet connection and try again.';
+      } finally { submit.disabled = false; submit.textContent = 'Send Issue Report →'; }
+    });
+
     function showView(id) { document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === id)); if (id === 'notes') renderNotes('notes'); if (id === 'shortNotes') renderNotes('shortNotes'); document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.view === id)); if (id === 'calendarView') renderCalendar(); if (id === 'roadmap') renderRoadmap(); if (id === 'youtubeResources') renderYoutubeResources($('#resourceSearch')?.value || ''); if (id === 'previousPapers') renderPreviousPapers($('#papersSearch')?.value || ''); if (id === 'quiz') renderDayQuizList(); if (id === 'planner') renderPlanner(); if (id === 'analytics') renderAnalytics(); if (id === 'mockTests') { renderMockLibrary(); $('#mockExam').hidden = true; $('#mockResult').hidden = true; $('#mockTestGrid').hidden = false; } window.scrollTo({ top: 0, behavior: 'smooth' }) }
     document.querySelectorAll('.nav button').forEach(b => b.addEventListener('click', () => showView(b.dataset.view))); document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => showView(b.dataset.go)));
-    const openHashView = () => { const requested = location.hash.slice(1); if (['dashboard', 'planner', 'quiz', 'notes', 'shortNotes', 'analytics', 'calendarView', 'roadmap', 'youtubeResources', 'previousPapers', 'mockTests'].includes(requested)) showView(requested); };
+    const openHashView = () => { const requested = location.hash.slice(1); if (['dashboard', 'planner', 'quiz', 'notes', 'shortNotes', 'analytics', 'calendarView', 'roadmap', 'youtubeResources', 'previousPapers', 'mockTests', 'reportIssue'].includes(requested)) showView(requested); };
     openHashView(); window.addEventListener('hashchange', openHashView);
     document.addEventListener('click', e => {
       let rhead = e.target.closest('[data-roadmap-toggle]'); if (rhead) { let list = $('#roadmap-list-' + rhead.dataset.roadmapToggle); list.hidden = !list.hidden; }
