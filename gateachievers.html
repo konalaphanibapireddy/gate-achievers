@@ -2314,7 +2314,7 @@
       if (authBusy) return;
       authBusy = true; authStatus('Sending password reset email…');
       try {
-        const redirectTo = window.location.origin + window.location.pathname;
+       const redirectTo = 'https://konalaphanibapireddy.github.io/gate-achievers/gateachievers.html';
         const { error } = await cloud.auth.resetPasswordForEmail(email, { redirectTo });
         if (error) throw error;
         // Use a generic response so the page does not reveal whether an email has an account.
