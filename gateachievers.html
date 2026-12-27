@@ -586,18 +586,7 @@
           margin-right: 5px
         }
 
-
-        .report-card { max-width: 760px; }
-        #issueReportForm { display: grid; gap: 16px; }
-        #issueReportForm label { display: grid; gap: 7px; color: var(--text); font-size: 13px; font-weight: 650; }
-        #issueReportForm input, #issueReportForm select, #issueReportForm textarea {
-          width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 10px;
-          padding: 12px; background: #0c1729; color: var(--text); outline: none;
-        }
-        #issueReportForm input:focus, #issueReportForm select:focus, #issueReportForm textarea:focus { border-color: var(--blue); }
-        #issueReportForm textarea { resize: vertical; }
-        #issueReportForm .primary { justify-self: start; }
-\n        .view {
+        .view {
           display: none
         }
 
@@ -1870,7 +1859,6 @@
             <button data-view="youtubeResources"><span class="ico">▶</span>Best youtube resources</button>
             <button data-view="previousPapers"><span class="ico">▧</span>Previous year papers</button>
             <button data-view="mockTests"><span class="ico">▣</span>Mock tests</button>
-            <button data-view="reportIssue"><span class="ico">⚑</span>Report an issue</button>
 
         </nav>
     </aside>
@@ -2246,45 +2234,6 @@
                 <div id="reviewPanel" class="panel hidden" style="margin-top:16px"><h2>Answer review & explanations</h2><div class="muted">Your response, correct answer and explanation are shown for every question.</div><div id="reviewList"></div></div>
             </section>
         </div></section>
-        <section class="view" id="reportIssue">
-            <div class="section-head">
-                <div>
-                    <h2>Report an issue</h2>
-                    <p>Found a problem? Tell us what happened so we can improve GATE ACHIEVERS.</p>
-                </div>
-                <span class="tag">WE VALUE YOUR FEEDBACK</span>
-            </div>
-            <div class="card report-card">
-                <form id="issueReportForm">
-                    <div class="grid columns">
-                        <label>Your name
-                            <input name="name" type="text" placeholder="Enter your name" maxlength="80" required>
-                        </label>
-                        <label>Your email
-                            <input name="email" type="email" placeholder="you@example.com" maxlength="120" required>
-                        </label>
-                    </div>
-                    <label>Where are you facing the issue?
-                        <select name="category" required>
-                            <option value="">Select a category</option>
-                            <option>Login / Sign up</option>
-                            <option>Notes / PDF viewer</option>
-                            <option>Study planner / Roadmap</option>
-                            <option>GATE quiz</option>
-                            <option>Mock tests</option>
-                            <option>Website loading / Display</option>
-                            <option>Other</option>
-                        </select>
-                    </label>
-                    <label>Describe the issue
-                        <textarea name="message" rows="6" maxlength="3000" placeholder="Please explain what happened and what you expected to happen..." required></textarea>
-                    </label>
-                    <p class="sub">Your report will be sent to the GATE ACHIEVERS administrator.</p>
-                    <button class="primary" id="issueSubmitBtn" type="submit">Send report</button>
-                    <div class="feedback" id="issueReportStatus" role="status" aria-live="polite"></div>
-                </form>
-            </div>
-        </section>
         <footer>GATE ACHIEVERS · Sign in to sync your personal study progress across devices.</footer>
     </main>
 </div>
@@ -2867,43 +2816,8 @@
     document.addEventListener('change',e=>{if(mockSession&&e.target.matches('input[name="mockAnswer"],#mockNat')){readMockAnswer();let idx=mockSession.index;renderMockQuestion();mockSession.index=idx;}});
 
     function showView(id) { document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === id)); if (id === 'notes') renderNotes('notes'); if (id === 'shortNotes') renderNotes('shortNotes'); document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.view === id)); if (id === 'calendarView') renderCalendar(); if (id === 'roadmap') renderRoadmap(); if (id === 'youtubeResources') renderYoutubeResources($('#resourceSearch')?.value || ''); if (id === 'previousPapers') renderPreviousPapers($('#papersSearch')?.value || ''); if (id === 'quiz') renderDayQuizList(); if (id === 'planner') renderPlanner(); if (id === 'analytics') renderAnalytics(); if (id === 'mockTests') { renderMockLibrary(); $('#mockExam').hidden = true; $('#mockResult').hidden = true; $('#mockTestGrid').hidden = false; } window.scrollTo({ top: 0, behavior: 'smooth' }) }
-    const issueReportForm = document.getElementById('issueReportForm');
-    if (issueReportForm) issueReportForm.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const submitButton = document.getElementById('issueSubmitBtn');
-      const status = document.getElementById('issueReportStatus');
-      const formData = new FormData(issueReportForm);
-      const payload = {
-        name: formData.get('name'),
-        email: formData.get('email'),
-        category: formData.get('category'),
-        message: formData.get('message'),
-        _subject: 'GATE ACHIEVERS — New issue report',
-        _template: 'table',
-        _captcha: 'false'
-      };
-      submitButton.disabled = true;
-      submitButton.textContent = 'Sending...';
-      status.textContent = 'Sending your report...';
-      try {
-        const response = await fetch('https://formsubmit.co/ajax/konalaphani@gmail.com', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const result = await response.json();
-        if (!response.ok || result.success !== 'true') throw new Error(result.message || 'Unable to send report.');
-        status.textContent = 'Thank you! Your report has been sent successfully.';
-        issueReportForm.reset();
-      } catch (error) {
-        status.textContent = 'Sorry, your report could not be sent. Please try again later or email konalaphani@gmail.com directly.';
-      } finally {
-        submitButton.disabled = false;
-        submitButton.textContent = 'Send report';
-      }
-    });
     document.querySelectorAll('.nav button').forEach(b => b.addEventListener('click', () => showView(b.dataset.view))); document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => showView(b.dataset.go)));
-    const openHashView = () => { const requested = location.hash.slice(1); if (['dashboard', 'planner', 'quiz', 'notes', 'shortNotes', 'analytics', 'calendarView', 'roadmap', 'youtubeResources', 'previousPapers', 'mockTests', 'reportIssue'].includes(requested)) showView(requested); };
+    const openHashView = () => { const requested = location.hash.slice(1); if (['dashboard', 'planner', 'quiz', 'notes', 'shortNotes', 'analytics', 'calendarView', 'roadmap', 'youtubeResources', 'previousPapers', 'mockTests'].includes(requested)) showView(requested); };
     openHashView(); window.addEventListener('hashchange', openHashView);
     document.addEventListener('click', e => {
       let rhead = e.target.closest('[data-roadmap-toggle]'); if (rhead) { let list = $('#roadmap-list-' + rhead.dataset.roadmapToggle); list.hidden = !list.hidden; }
