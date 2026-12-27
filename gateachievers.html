@@ -1771,6 +1771,59 @@
     #mockTests .reviewitem h3{color:#eef4ff}
     #mockTests .legend{color:#91a1bb}
     @media(max-width:800px){#mockTests .examlayout{grid-template-columns:1fr}}
+    
+/* ANDROID WEBVIEW + MOBILE MOCK TEST FIX */
+@media screen and (max-width: 800px) {
+
+    #mockTests .examlayout {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 16px !important;
+    }
+
+    #mockTests .examlayout > .panel:first-child {
+        order: 1 !important;
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    #mockTests .examlayout > .sidebar {
+        order: 2 !important;
+        position: static !important;
+        top: auto !important;
+        height: auto !important;
+        max-height: none !important;
+        min-height: 0 !important;
+        width: 100% !important;
+        z-index: auto !important;
+        overflow: visible !important;
+        padding: 14px !important;
+        margin: 0 !important;
+    }
+
+    #mockTests .palette {
+        display: grid !important;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+    }
+
+    #mockTests .qnum {
+        min-height: 42px;
+        padding: 8px 0 !important;
+    }
+
+    #mockTests .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    #mockTests .actions button {
+        flex: 1 1 40%;
+        min-width: 0;
+        white-space: normal;
+    }
+}
 
     </style>
 </head>
